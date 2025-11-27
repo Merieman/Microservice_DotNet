@@ -1,0 +1,495 @@
+-- @path DotNetProject=/Microservice/metamodels/DotNetProject.ecore
+
+-- ====================================================================
+-- MAIN QUERY: Generate ALL files including .csproj
+-- ====================================================================
+
+query generateAllCSharpFiles = 
+    DotNetProject!CSharpFile.allInstances()
+    ->collect(f | f.generateCSharpFile()
+        .writeTo(thisModule.getOutputPath(f)))
+    ->union(
+        DotNetProject!ConfigFile.allInstances()
+        ->collect(f | f.generateConfigFile()
+            .writeTo(thisModule.getOutputPath(f)))
+    )
+    ->union(
+        Sequence{'csproj'}->collect(x | ''.generateCsProjFile()
+            .writeTo(thisModule.getCsProjPath()))
+    );
+
+-- ====================================================================
+-- PATH HELPERS
+-- ====================================================================
+
+helper def: getOutputPath(f : DotNetProject!File) : String =
+    let projectName : String = DotNetProject!Project.allInstances()->first().name in
+    'Microservice/output/' + 
+    projectName + 
+    f.path + '/' + 
+    f.name;
+
+helper def: getCsProjPath() : String =
+    let projectName : String = DotNetProject!Project.allInstances()->first().name in
+    'Microservice/output/' + 
+    projectName + '/' + 
+    projectName + '.csproj';
+
+-- ====================================================================
+-- C# FILE GENERATION HELPERS
+-- ====================================================================
+
+helper context DotNetProject!CSharpFile def: generateCSharpFile() : String =
+    if (not self.content.oclIsUndefined() and self.content <> '') then
+        -- For Program.cs, add missing usings if not present
+        if (self.name = 'Program.cs') then
+            self.ensureProgramUsings() + self.content
+        else
+            self.content
+        endif
+    else
+        self.generateUsings() + '\n' +
+        self.generateNamespace()
+    endif;
+
+helper context DotNetProject!CSharpFile def: ensureProgramUsings() : String =
+    let existingUsings : String = self.generateUsings() in
+    let hasEntityFramework : Boolean = existingUsings.contains('Microsoft.EntityFrameworkCore') in
+    let hasData : Boolean = existingUsings.contains('.Data') in
+    let hasServices : Boolean = existingUsings.contains('.Services') in
+    let hasRepositories : Boolean = existingUsings.contains('.Repositories') in
+    let projectName : String = DotNetProject!Project.allInstances()->first().name in
+    (if (not hasEntityFramework) then 'using Microsoft.EntityFrameworkCore;\n' else '' endif) +
+    (if (not hasData) then 'using ' + projectName + '.Data;\n' else '' endif) +
+    (if (not hasServices) then 'using ' + projectName + '.Services;\n' else '' endif) +
+    (if (not hasRepositories) then 'using ' + projectName + '.Repositories;\n' else '' endif) +
+    (if (existingUsings <> '') then existingUsings else '' endif) +
+    '\n';
+
+helper context DotNetProject!CSharpFile def: generateUsings() : String =
+    let baseUsings : String = 
+        if (self.usings->isEmpty()) then
+            ''
+        else
+            self.usings->iterate(u; acc : String = '' |
+                acc + 'using ' + u.namespace + ';\n'
+            )
+        endif in
+    -- Add Microsoft.AspNetCore.Mvc for controllers
+    let needsMvc : Boolean = self.classes->exists(c | c.name.endsWith('Controller')) in
+    let hasMvc : Boolean = baseUsings.contains('Microsoft.AspNetCore.Mvc') in
+    baseUsings + 
+    (if (needsMvc and not hasMvc) then 'using Microsoft.AspNetCore.Mvc;\n' else '' endif);
+
+helper context DotNetProject!CSharpFile def: generateNamespace() : String =
+    if (not self.namespace.oclIsUndefined() and self.namespace <> '') then
+        'namespace ' + self.namespace + '\n' +
+        '{\n' +
+        self.classes->iterate(c; acc : String = '' |
+            acc + c.generateClass() + '\n'
+        ) +
+        '}\n'
+    else
+        self.classes->iterate(c; acc : String = '' |
+            acc + c.generateClass() + '\n'
+        )
+    endif;
+
+-- ====================================================================
+-- CLASS GENERATION HELPERS
+-- ====================================================================
+
+helper context DotNetProject!Class def: generateClass() : String =
+    self.generateClassAttributes() +
+    -- Add ApiController and Route attributes for controllers
+    if (self.name.endsWith('Controller')) then
+        self.generateControllerAttributes()
+    else
+        ''
+    endif +
+    '    ' + self.getModifier() + ' ' + self.getClassOrInterface() + ' ' + self.name + self.getBaseClass() + '\n' +
+    '    {\n' +
+    self.generateConstructor() +
+    self.properties->iterate(p; acc : String = '' |
+        acc + p.generateProperty()
+    ) +
+    self.methods->iterate(m; acc : String = '' |
+        acc + m.generateMethod()
+    ) +
+    '    }\n';
+
+helper context DotNetProject!Class def: generateControllerAttributes() : String =
+    let hasApiController : Boolean = self.attributes->exists(a | a.name = 'ApiController') in
+    let hasRoute : Boolean = self.attributes->exists(a | a.name = 'Route') in
+    -- Extract controller name without "Controller" suffix for route
+    let routeName : String = 
+        if (self.name.endsWith('Controller')) then
+            self.name.substring(1, self.name.size() - 10)
+        else
+            self.name
+        endif in
+    (if (not hasApiController) then '    [ApiController]\n' else '' endif) +
+    (if (not hasRoute) then '    [Route("api/' + routeName + '")]\n' else '' endif);
+
+helper context DotNetProject!Class def: getClassOrInterface() : String =
+    if (self.isInterface()) then
+        'interface'
+    else
+        'class'
+    endif;
+
+helper context DotNetProject!Class def: isInterface() : Boolean =
+    if (not self.modifier.oclIsUndefined() and self.modifier <> '') then
+        self.modifier.contains('interface')
+    else
+        false
+    endif;
+
+helper context DotNetProject!Class def: generateConstructor() : String =
+    -- Don't generate constructors for interfaces
+    if (self.isInterface()) then
+        ''
+    else if (self.needsConstructor()) then
+        self.generateConstructorCode()
+    else
+        ''
+    endif endif;
+
+helper context DotNetProject!Class def: needsConstructor() : Boolean =
+    self.name.endsWith('Repository') or 
+    self.name.endsWith('Service') or 
+    self.name.endsWith('Controller') or
+    self.name = 'ApplicationDbContext';
+
+helper context DotNetProject!Class def: generateConstructorCode() : String =
+    if (self.name.endsWith('Repository')) then
+        '        private readonly ApplicationDbContext _context;\n\n' +
+        '        public ' + self.name + '(ApplicationDbContext context)\n' +
+        '        {\n' +
+        '            _context = context;\n' +
+        '        }\n\n'
+    else if (self.name.endsWith('Service')) then
+        -- Extract base name: "ProduitService" -> "Produit"
+        let baseName : String = self.name.substring(1, self.name.size() - 7) in
+        let repoInterface : String = 'I' + baseName + 'Repository' in
+        '        private readonly ' + repoInterface + ' _repository;\n\n' +
+        '        public ' + self.name + '(' + repoInterface + ' repository)\n' +
+        '        {\n' +
+        '            _repository = repository;\n' +
+        '        }\n\n'
+    else if (self.name.endsWith('Controller')) then
+        -- Extract base name: "ProduitController" -> "Produit"
+        let baseName : String = self.name.substring(1, self.name.size() - 10) in
+        let serviceInterface : String = 'I' + baseName + 'Service' in
+        '        private readonly ' + serviceInterface + ' _service;\n\n' +
+        '        public ' + self.name + '(' + serviceInterface + ' service)\n' +
+        '        {\n' +
+        '            _service = service;\n' +
+        '        }\n\n'
+    else if (self.name = 'ApplicationDbContext') then
+        '        public ' + self.name + '(DbContextOptions<' + self.name + '> options)\n' +
+        '            : base(options)\n' +
+        '        {\n' +
+        '        }\n\n'
+    else
+        ''
+    endif endif endif endif;
+
+helper context DotNetProject!Class def: generateClassAttributes() : String =
+    self.attributes->iterate(a; acc : String = '' |
+        acc + '    [' + a.name.normalizeHttpAttribute() + 
+        if (not a.parameters.oclIsUndefined() and a.parameters <> '') then
+            '(' + a.parameters + ')'
+        else
+            ''
+        endif +
+        ']\n'
+    );
+
+helper context DotNetProject!Class def: getModifier() : String =
+    if (self.modifier.oclIsUndefined() or self.modifier = '') then
+        'public'
+    else
+        -- Remove 'interface' from modifier if present (e.g., "public interface" -> "public")
+        if (self.modifier.contains('interface')) then
+            self.modifier.replaceAll('interface', '').trim()
+        else
+            self.modifier
+        endif
+    endif;
+
+helper context DotNetProject!Class def: getBaseClass() : String =
+    if (not self.baseClass.oclIsUndefined() and self.baseClass <> '') then
+        ' : ' + self.baseClass
+    else
+        ''
+    endif;
+
+-- ====================================================================
+-- PROPERTY GENERATION HELPERS
+-- ====================================================================
+
+helper context DotNetProject!Property def: generateProperty() : String =
+    self.attributes->iterate(a; acc : String = '' |
+        acc + '        [' + a.name.normalizeHttpAttribute() +
+        if (not a.parameters.oclIsUndefined() and a.parameters <> '') then
+            '(' + a.parameters + ')'
+        else
+            ''
+        endif +
+        ']\n'
+    ) +
+    '        ' + self.getModifier() + ' ' + self.type + ' ' + self.name + ' { get; set; }\n\n';
+
+helper context DotNetProject!Property def: getModifier() : String =
+    if (self.modifier.oclIsUndefined() or self.modifier = '') then
+        'public'
+    else
+        self.modifier
+    endif;
+
+-- ====================================================================
+-- METHOD GENERATION HELPERS
+-- ====================================================================
+
+helper context DotNetProject!Method def: generateMethod() : String =
+    self.attributes->iterate(a; acc : String = '' |
+        acc + '        [' + a.name.normalizeHttpAttribute() +
+        if (not a.parameters.oclIsUndefined() and a.parameters <> '') then
+            '(' + a.parameters + ')'
+        else
+            -- For HttpGet/HttpPost with {id}, add route parameter
+            if (self.needsIdRoute()) then
+                '("{id}")'
+            else
+                ''
+            endif
+        endif +
+        ']\n'
+    ) +
+    '        ' + self.getModifier() + ' ' + self.getReturnType() + ' ' + 
+    self.name + '(' + self.generateParameters() + ')' + self.getMethodTerminator() + '\n';
+
+helper context DotNetProject!Method def: needsIdRoute() : Boolean =
+    -- Methods like ObtenirParId, Modifier, Supprimer need {id} route
+    -- BUT only if they actually have an id parameter
+    let hasIdParam : Boolean = self.parameters->exists(p | p.name = 'id') in
+    hasIdParam and
+    (self.name = 'ObtenirParId' or self.name = 'Modifier' or self.name = 'Supprimer') and
+    self.attributes->exists(a | a.name = 'HttpGET' or a.name = 'HttpPUT' or a.name = 'HttpDELETE' or 
+                                 a.name = 'HttpGet' or a.name = 'HttpPut' or a.name = 'HttpDelete');
+
+helper context DotNetProject!Method def: getMethodTerminator() : String =
+    -- Interfaces have method signatures without body
+    if (self.refImmediateComposite().oclIsKindOf(DotNetProject!Class)) then
+        if (self.refImmediateComposite().isInterface()) then
+            ';\n'
+        else
+            '\n        {\n' + self.generateMethodBody() + '        }\n'
+        endif
+    else
+        '\n        {\n' + self.generateMethodBody() + '        }\n'
+    endif;
+
+helper context DotNetProject!Method def: getModifier() : String =
+    if (self.modifier.oclIsUndefined() or self.modifier = '') then
+        'public'
+    else
+        self.modifier
+    endif;
+
+helper context DotNetProject!Method def: getReturnType() : String =
+    if (self.returnType.oclIsUndefined() or self.returnType = '') then
+        'void'
+    else
+        self.returnType
+    endif;
+
+helper context DotNetProject!Method def: generateParameters() : String =
+    if (self.parameters->isEmpty()) then
+        ''
+    else
+        self.parameters->iterate(p; acc : String = '' |
+            if (acc = '') then
+                p.type + ' ' + p.name
+            else
+                acc + ', ' + p.type + ' ' + p.name
+            endif
+        )
+    endif;
+
+helper context DotNetProject!Method def: generateMethodBody() : String =
+    if (not self.body.oclIsUndefined() and self.body <> '') then
+        let bodyLines : String = self.body.split('\n')->iterate(line; acc : String = '' |
+            acc + '            ' + line + '\n'
+        ) in
+        -- If body is just a comment (TODO, etc.), add throw statement
+        if (self.bodyIsOnlyComment()) then
+            bodyLines + '            throw new NotImplementedException();\n'
+        else
+            bodyLines
+        endif
+    else
+        '            throw new NotImplementedException();\n'
+    endif;
+
+helper context DotNetProject!Method def: bodyIsOnlyComment() : Boolean =
+    if (self.body.oclIsUndefined() or self.body = '') then
+        true
+    else
+        let trimmedBody : String = self.body.trim() in
+        trimmedBody.startsWith('//') or trimmedBody.startsWith('/*') or trimmedBody.contains('TODO')
+    endif;
+
+-- ====================================================================
+-- CONFIG FILE GENERATION HELPERS
+-- ====================================================================
+
+helper context DotNetProject!ConfigFile def: generateConfigFile() : String =
+    if (self.content.oclIsUndefined()) then
+        '// Empty configuration file\n'
+    else
+        -- If it's a JSON file, escape backslashes
+        if (self.name.endsWith('.json')) then
+            self.content.escapeJsonBackslashes()
+        else
+            self.content
+        endif
+    endif;
+
+-- ====================================================================
+-- CSPROJ FILE GENERATION
+-- ====================================================================
+
+helper context String def: generateCsProjFile() : String =
+    let projectName : String = DotNetProject!Project.allInstances()->first().name in
+    '<Project Sdk="Microsoft.NET.Sdk.Web">\n' +
+    '\n' +
+    '  <PropertyGroup>\n' +
+    '    <TargetFramework>net8.0</TargetFramework>\n' +
+    '    <Nullable>enable</Nullable>\n' +
+    '    <ImplicitUsings>enable</ImplicitUsings>\n' +
+    '    <RootNamespace>' + projectName + '</RootNamespace>\n' +
+    '  </PropertyGroup>\n' +
+    '\n' +
+    '  <ItemGroup>\n' +
+    '    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />\n' +
+    '    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.0" />\n' +
+    '    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.0">\n' +
+    '      <PrivateAssets>all</PrivateAssets>\n' +
+    '      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>\n' +
+    '    </PackageReference>\n' +
+    '    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.0" />\n' +
+    '    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />\n' +
+    '  </ItemGroup>\n' +
+    '\n' +
+    '</Project>\n';
+
+-- ====================================================================
+-- STRING UTILITY HELPERS
+-- ====================================================================
+
+helper context String def: split(delimiter : String) : Sequence(String) =
+    if (self.indexOf(delimiter) = 0) then
+        Sequence{self}
+    else
+        let index : Integer = self.indexOf(delimiter) in
+        let before : String = self.substring(1, index - 1) in
+        let after : String = self.substring(index + delimiter.size(), self.size()) in
+        Sequence{before}->union(after.split(delimiter))
+    endif;
+
+helper context String def: indexOf(substr : String) : Integer =
+    if (self.size() < substr.size()) then
+        0
+    else
+        if (self.substring(1, substr.size()) = substr) then
+            1
+        else
+            let rest : Integer = self.substring(2, self.size()).indexOf(substr) in
+            if (rest = 0) then
+                0
+            else
+                rest + 1
+            endif
+        endif
+    endif;
+
+helper context String def: contains(substr : String) : Boolean =
+    self.indexOf(substr) > 0;
+
+helper context String def: replaceAll(old : String, new : String) : String =
+    if (self.indexOf(old) = 0) then
+        self
+    else
+        let index : Integer = self.indexOf(old) in
+        let before : String = self.substring(1, index - 1) in
+        let after : String = self.substring(index + old.size(), self.size()) in
+        before + new + after.replaceAll(old, new)
+    endif;
+
+helper context String def: trim() : String =
+    self.trimLeft().trimRight();
+
+helper context String def: trimLeft() : String =
+    if (self.size() = 0) then
+        self
+    else
+        if (self.substring(1, 1) = ' ') then
+            self.substring(2, self.size()).trimLeft()
+        else
+            self
+        endif
+    endif;
+
+helper context String def: trimRight() : String =
+    if (self.size() = 0) then
+        self
+    else
+        if (self.substring(self.size(), self.size()) = ' ') then
+            self.substring(1, self.size() - 1).trimRight()
+        else
+            self
+        endif
+    endif;
+
+helper context String def: toCapitalize() : String =
+    if (self.size() = 0) then
+        self
+    else
+        self.substring(1, 1).toUpper() + self.substring(2, self.size())
+    endif;
+
+helper context String def: endsWith(suffix : String) : Boolean =
+    if (self.size() < suffix.size()) then
+        false
+    else
+        self.substring(self.size() - suffix.size() + 1, self.size()) = suffix
+    endif;
+
+helper context String def: startsWith(prefix : String) : Boolean =
+    if (self.size() < prefix.size()) then
+        false
+    else
+        self.substring(1, prefix.size()) = prefix
+    endif;
+
+helper context String def: normalizeHttpAttribute() : String =
+    -- Fix HTTP verb casing: HttpGET -> HttpGet, HttpPOST -> HttpPost, etc.
+    if (self = 'HttpGET') then
+        'HttpGet'
+    else if (self = 'HttpPOST') then
+        'HttpPost'
+    else if (self = 'HttpPUT') then
+        'HttpPut'
+    else if (self = 'HttpDELETE') then
+        'HttpDelete'
+    else if (self = 'HttpPATCH') then
+        'HttpPatch'
+    else
+        self
+    endif endif endif endif endif;
+
+helper context String def: escapeJsonBackslashes() : String =
+    -- Replace single backslash with double backslash for JSON
+    self.replaceAll('\\', '\\\\');

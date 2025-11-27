@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel" modelDirectory="/MicroserviceATL/src" modelPluginID="MicroserviceATL"
+    modelName="Microservice" rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container"
+    importerID="org.eclipse.emf.importer.ecore" complianceLevel="21.0" copyrightFields="false"
+    operationReflection="true" importOrganizing="true">
+  <foreignModel>Microservice.ecore</foreignModel>
+  <genPackages prefix="Microservice" disposableProviderFactory="true" ecorePackage="Microservice.ecore#/">
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="Microservice.ecore#//TypeDonnee">
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeDonnee/String"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeDonnee/Int"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeDonnee/Long"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeDonnee/Double"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeDonnee/Float"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeDonnee/Boolean"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeDonnee/DateTime"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeDonnee/Decimal"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="Microservice.ecore#//TypeRelation">
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeRelation/OneToOne"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeRelation/OneToMany"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeRelation/ManyToOne"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//TypeRelation/ManyToMany"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="Microservice.ecore#//MethodeHttp">
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//MethodeHttp/GET"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//MethodeHttp/POST"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//MethodeHttp/PUT"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//MethodeHttp/DELETE"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//MethodeHttp/PATCH"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="Microservice.ecore#//SourceParametre">
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//SourceParametre/Body"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//SourceParametre/Query"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//SourceParametre/Route"/>
+      <genEnumLiterals ecoreEnumLiteral="Microservice.ecore#//SourceParametre/Header"/>
+    </genEnums>
+    <genClasses ecoreClass="Microservice.ecore#//Application">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Application/nom"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Application/port"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Application/baseUrl"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Microservice.ecore#//Application/entites"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Microservice.ecore#//Application/controleurs"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Microservice.ecore#//Application/services"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Microservice.ecore#//Application/repositories"/>
+    </genClasses>
+    <genClasses ecoreClass="Microservice.ecore#//Entite">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Entite/nom"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Microservice.ecore#//Entite/proprietes"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Microservice.ecore#//Entite/relations"/>
+    </genClasses>
+    <genClasses ecoreClass="Microservice.ecore#//Propriete">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Propriete/nom"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Propriete/type"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Propriete/estCle"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Propriete/estRequis"/>
+      <genOperations ecoreOperation="Microservice.ecore#//Propriete/newOperation1"/>
+    </genClasses>
+    <genClasses ecoreClass="Microservice.ecore#//Relation">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Relation/nom"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Relation/type"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference Microservice.ecore#//Relation/cible"/>
+    </genClasses>
+    <genClasses ecoreClass="Microservice.ecore#//Controleur">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Controleur/nom"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Controleur/route"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Microservice.ecore#//Controleur/endpoints"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference Microservice.ecore#//Controleur/serviceAssocie"/>
+    </genClasses>
+    <genClasses ecoreClass="Microservice.ecore#//Endpoint">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Endpoint/nom"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Endpoint/methodeHttp"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Endpoint/route"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Microservice.ecore#//Endpoint/parametres"/>
+    </genClasses>
+    <genClasses ecoreClass="Microservice.ecore#//Parametre">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Parametre/nom"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Parametre/type"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Parametre/source"/>
+    </genClasses>
+    <genClasses ecoreClass="Microservice.ecore#//Service">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Service/nom"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference Microservice.ecore#//Service/repositoryAssocie"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Microservice.ecore#//Service/methodes"/>
+    </genClasses>
+    <genClasses ecoreClass="Microservice.ecore#//Repository">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Repository/nom"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference Microservice.ecore#//Repository/entiteGeree"/>
+    </genClasses>
+    <genClasses ecoreClass="Microservice.ecore#//Methode">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Methode/nom"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Microservice.ecore#//Methode/typeRetour"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Microservice.ecore#//Methode/parameters"/>
+    </genClasses>
+  </genPackages>
+</genmodel:GenModel>

@@ -1,0 +1,465 @@
+-- @path Microservice=/Microservice/model/Microservice.ecore
+-- @path DotNet=/DotNetProject/model/DotNetProject.ecore
+
+module Microservice2DotNet;
+create OUT : DotNet from IN : Microservice;
+
+-- Helper pour convertir les types
+helper def: convertType(typeDonnee : OclAny) : String =
+	if typeDonnee.toString() = 'String' then 'string'
+	else if typeDonnee.toString() = 'Int' then 'int'
+	else if typeDonnee.toString() = 'Long' then 'long'
+	else if typeDonnee.toString() = 'Double' then 'double'
+	else if typeDonnee.toString() = 'Float' then 'float'
+	else if typeDonnee.toString() = 'Boolean' then 'bool'
+	else if typeDonnee.toString() = 'DateTime' then 'DateTime'
+	else if typeDonnee.toString() = 'Decimal' then 'decimal'
+	else 'string'
+	endif endif endif endif endif endif endif endif;
+
+-- Helper pour le mappage des relations
+helper def: convertRelationType(typeRel : OclAny) : String =
+	if typeRel.toString() = 'OneToOne' then 'OneToOne'
+	else if typeRel.toString() = 'OneToMany' then 'OneToMany'
+	else if typeRel.toString() = 'ManyToOne' then 'ManyToOne'
+	else if typeRel.toString() = 'ManyToMany' then 'ManyToMany'
+	else 'OneToOne'
+	endif endif endif endif;
+
+-- Helper pour générer le contenu de Program.cs
+helper def: generateProgramContent(app : Microservice!Application) : String =
+	'var builder = WebApplication.CreateBuilder(args);\n\n' +
+	'// Add services to the container.\n' +
+	'builder.Services.AddControllers();\n' +
+	'builder.Services.AddDbContext<ApplicationDbContext>(options =>\n' +
+	'    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));\n\n' +
+	'// Register services and repositories\n' +
+	app.services->iterate(s; acc : String = '' |
+		acc + 'builder.Services.AddScoped<I' + s.nom + ', ' + s.nom + '>();\n'
+	) +
+	app.repositories->iterate(r; acc : String = '' |
+		acc + 'builder.Services.AddScoped<I' + r.nom + ', ' + r.nom + '>();\n'
+	) +
+	'\nvar app = builder.Build();\n\n' +
+	'app.UseHttpsRedirection();\n' +
+	'app.UseAuthorization();\n' +
+	'app.MapControllers();\n\n' +
+	'app.Run();';
+
+-- Helper pour générer appsettings.json
+helper def: generateAppSettings(app : Microservice!Application) : String =
+	'{\n' +
+	'  "ConnectionStrings": {\n' +
+	'    "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=' + app.nom + 'Db;Trusted_Connection=true;MultipleActiveResultSets=true"\n' +
+	'  },\n' +
+	'  "Logging": {\n' +
+	'    "LogLevel": {\n' +
+	'      "Default": "Information",\n' +
+	'      "Microsoft.AspNetCore": "Warning"\n' +
+	'    }\n' +
+	'  },\n' +
+	'  "AllowedHosts": "*"\n' +
+	'}';
+
+-- Règle principale : Application vers Project
+rule Application2Project {
+	from
+		app : Microservice!Application
+	to
+		project : DotNet!Project (
+			name <- app.nom,
+			namespace <- app.nom,
+			files <- app.entites->collect(e | thisModule.resolveTemp(e, 'entityFile'))
+				->union(app.controleurs->collect(c | thisModule.resolveTemp(c, 'controllerFile')))
+				->union(app.services->collect(s | thisModule.resolveTemp(s, 'serviceFile')))
+				->union(app.repositories->collect(r | thisModule.resolveTemp(r, 'repositoryFile')))
+				->union(Sequence{programFile, appSettingsFile, dbContextFile})
+		),
+		-- Fichier Program.cs
+		programFile : DotNet!CSharpFile (
+			name <- 'Program.cs',
+			path <- '/',
+			namespace <- app.nom,
+			usings <- Sequence{using1, using2, using3, using4, using5},
+			content <- thisModule.generateProgramContent(app)
+		),
+		using1 : DotNet!Using (
+			namespace <- 'Microsoft.EntityFrameworkCore'
+		),
+		using2 : DotNet!Using (
+			namespace <- app.nom + '.Data'
+		),
+		using3 : DotNet!Using (
+			namespace <- app.nom + '.Models'
+		),
+		using4 : DotNet!Using (
+			namespace <- app.nom + '.Services'
+		),
+		using5 : DotNet!Using (
+			namespace <- app.nom + '.Repositories'
+		),
+		-- Fichier appsettings.json
+		appSettingsFile : DotNet!ConfigFile (
+			name <- 'appsettings.json',
+			path <- '/',
+			content <- thisModule.generateAppSettings(app)
+		),
+		-- Fichier DbContext
+		dbContextFile : DotNet!CSharpFile (
+			name <- 'ApplicationDbContext.cs',
+			path <- '/Data',
+			namespace <- app.nom + '.Data',
+			usings <- Sequence{dbUsing1, dbUsing2},
+			classes <- Sequence{dbContextClass}
+		),
+		dbUsing1 : DotNet!Using (
+			namespace <- 'Microsoft.EntityFrameworkCore'
+		),
+		dbUsing2 : DotNet!Using (
+			namespace <- app.nom + '.Models'
+		),
+		dbContextClass : DotNet!Class (
+			name <- 'ApplicationDbContext',
+			modifier <- 'public',
+			baseClass <- 'DbContext',
+			properties <- app.entites->collect(e | thisModule.resolveTemp(e, 'dbSetProp'))
+		)
+}
+
+-- Règle : Entite vers CSharpFile avec DbSet property
+rule Entite2CSharpFile {
+	from
+		entite : Microservice!Entite
+	to
+		entityFile : DotNet!CSharpFile (
+			name <- entite.nom + '.cs',
+			path <- '/Models',
+			namespace <- entite.refImmediateComposite().nom + '.Models',
+			usings <- Sequence{using1, using2, using3},
+			classes <- Sequence{entityClass}
+		),
+		using1 : DotNet!Using (
+			namespace <- 'System'
+		),
+		using2 : DotNet!Using (
+			namespace <- 'System.ComponentModel.DataAnnotations'
+		),
+		using3 : DotNet!Using (
+			namespace <- 'System.ComponentModel.DataAnnotations.Schema'
+		),
+		entityClass : DotNet!Class (
+			name <- entite.nom,
+			modifier <- 'public',
+			properties <- entite.proprietes->collect(p | thisModule.resolveTemp(p, 'property'))
+				->union(entite.relations->collect(r | thisModule.resolveTemp(r, 'navProperty')))
+		),
+		-- DbSet property pour le DbContext
+		dbSetProp : DotNet!Property (
+			name <- entite.nom + 's',
+			type <- 'DbSet<' + entite.nom + '>',
+			modifier <- 'public'
+		)
+}
+
+-- Règle : Propriete vers Property
+rule Propriete2Property {
+	from
+		prop : Microservice!Propriete
+	to
+		property : DotNet!Property (
+			name <- prop.nom,
+			type <- thisModule.convertType(prop.type),
+			modifier <- 'public',
+			attributes <- if prop.estCle then
+				Sequence{thisModule.resolveTemp(prop, 'keyAttr')}
+			else
+				if prop.estRequis then
+					Sequence{thisModule.resolveTemp(prop, 'requiredAttr')}
+				else
+					Sequence{}
+				endif
+			endif
+		),
+		keyAttr : DotNet!Attribute (
+			name <- 'Key',
+			parameters <- ''
+		),
+		requiredAttr : DotNet!Attribute (
+			name <- 'Required',
+			parameters <- ''
+		)
+}
+
+-- Règle : Relation vers Navigation Property
+rule Relation2NavigationProperty {
+	from
+		rel : Microservice!Relation
+	to
+		navProperty : DotNet!Property (
+			name <- rel.nom,
+			type <- if rel.type.toString() = 'OneToMany' or rel.type.toString() = 'ManyToMany' then
+				'ICollection<' + rel.cible.nom + '>'
+			else
+				rel.cible.nom
+			endif,
+			modifier <- 'public',
+			attributes <- Sequence{thisModule.resolveTemp(rel, 'foreignKeyAttr')}
+		),
+		foreignKeyAttr : DotNet!Attribute (
+			name <- 'ForeignKey',
+			parameters <- '"' + rel.nom + 'Id"'
+		)
+}
+
+-- Règle : Controleur vers CSharpFile
+rule Controleur2CSharpFile {
+	from
+		ctrl : Microservice!Controleur
+	to
+		controllerFile : DotNet!CSharpFile (
+			name <- ctrl.nom + '.cs',
+			path <- '/Controllers',
+			namespace <- ctrl.refImmediateComposite().nom + '.Controllers',
+			usings <- Sequence{using1, using2, using3},
+			classes <- Sequence{controllerClass}
+		),
+		using1 : DotNet!Using (
+			namespace <- 'Microsoft.AspNetCore.Mvc'
+		),
+		using2 : DotNet!Using (
+			namespace <- ctrl.refImmediateComposite().nom + '.Models'
+		),
+		using3 : DotNet!Using (
+			namespace <- ctrl.refImmediateComposite().nom + '.Services'
+		),
+		controllerClass : DotNet!Class (
+			name <- ctrl.nom,
+			modifier <- 'public',
+			baseClass <- 'ControllerBase',
+			attributes <- Sequence{thisModule.resolveTemp(ctrl, 'apiAttr'), thisModule.resolveTemp(ctrl, 'routeAttr')},
+			methods <- ctrl.endpoints->collect(e | thisModule.resolveTemp(e, 'endpointMethod'))
+		),
+		apiAttr : DotNet!Attribute (
+			name <- 'ApiController',
+			parameters <- ''
+		),
+		routeAttr : DotNet!Attribute (
+			name <- 'Route',
+			parameters <- '"' + ctrl.route + '"'
+		)
+}
+
+-- Règle : Endpoint vers Method
+rule Endpoint2Method {
+	from
+		ep : Microservice!Endpoint
+	to
+		endpointMethod : DotNet!Method (
+			name <- ep.nom,
+			returnType <- 'IActionResult',
+			modifier <- 'public',
+			attributes <- Sequence{thisModule.resolveTemp(ep, 'httpAttr')},
+			parameters <- ep.parametres,
+			body <- '// TODO: Implement ' + ep.nom
+		),
+		httpAttr : DotNet!Attribute (
+			name <- 'Http' + ep.methodeHttp.toString(),
+			parameters <- '"' + ep.route + '"'
+		)
+}
+
+-- Règle : Service vers CSharpFile
+rule Service2CSharpFile {
+	from
+		svc : Microservice!Service
+	to
+		serviceFile : DotNet!CSharpFile (
+			name <- svc.nom + '.cs',
+			path <- '/Services',
+			namespace <- svc.refImmediateComposite().nom + '.Services',
+			usings <- Sequence{using1, using2, using3},
+			classes <- Sequence{serviceInterface, serviceClass}
+		),
+		using1 : DotNet!Using (
+			namespace <- 'System.Collections.Generic'
+		),
+		using2 : DotNet!Using (
+			namespace <- svc.refImmediateComposite().nom + '.Models'
+		),
+		using3 : DotNet!Using (
+			namespace <- svc.refImmediateComposite().nom + '.Repositories'
+		),
+		serviceInterface : DotNet!Class (
+			name <- 'I' + svc.nom,
+			modifier <- 'public interface',
+			methods <- svc.methodes->collect(m | thisModule.resolveTemp(m, 'interfaceMethod'))
+		),
+		serviceClass : DotNet!Class (
+			name <- svc.nom,
+			modifier <- 'public',
+			baseClass <- 'I' + svc.nom,
+			methods <- svc.methodes->collect(m | thisModule.resolveTemp(m, 'serviceMethod'))
+		)
+}
+
+-- Règle fusionnée : Une Methode de Service génère 
+-- À LA FOIS une signature (interface) et une implémentation (classe)
+rule Methode2ServiceElements {
+	from
+		methode : Microservice!Methode (
+			methode.refImmediateComposite().oclIsKindOf(Microservice!Service)
+		)
+	to
+		-- 1. La méthode pour l'interface
+		interfaceMethod : DotNet!Method (
+			name <- methode.nom,
+			returnType <- methode.typeRetour,
+			modifier <- '',
+			parameters <- methode.parameters
+		),
+		-- 2. La méthode pour la classe d'implémentation
+		serviceMethod : DotNet!Method (
+			name <- methode.nom,
+			returnType <- methode.typeRetour,
+			modifier <- 'public',
+			parameters <- methode.parameters,
+			body <- '// TODO: Implement ' + methode.nom
+		)
+}
+
+-- Règle : Repository vers CSharpFile
+rule Repository2CSharpFile {
+	from
+		repo : Microservice!Repository
+	to
+		repositoryFile : DotNet!CSharpFile (
+			name <- repo.nom + '.cs',
+			path <- '/Repositories',
+			namespace <- repo.refImmediateComposite().nom + '.Repositories',
+			usings <- Sequence{using1, using2, using3, using4, using5},
+			classes <- Sequence{repoInterface, repoClass}
+		),
+		using1 : DotNet!Using (
+			namespace <- 'System.Collections.Generic'
+		),
+		using2 : DotNet!Using (
+			namespace <- 'System.Linq'
+		),
+		using3 : DotNet!Using (
+			namespace <- 'Microsoft.EntityFrameworkCore'
+		),
+		using4 : DotNet!Using (
+			namespace <- repo.refImmediateComposite().nom + '.Data'
+		),
+		using5 : DotNet!Using (
+			namespace <- repo.refImmediateComposite().nom + '.Models'
+		),
+		repoInterface : DotNet!Class (
+			name <- 'I' + repo.nom,
+			modifier <- 'public interface',
+			methods <- Sequence{getAllInterface, getByIdInterface, addInterface, updateInterface, deleteInterface}
+		),
+		repoClass : DotNet!Class (
+			name <- repo.nom,
+			modifier <- 'public',
+			baseClass <- 'I' + repo.nom,
+			methods <- Sequence{getAllImpl, getByIdImpl, addImpl, updateImpl, deleteImpl}
+		),
+		-- Interface methods
+		getAllInterface : DotNet!Method (
+			name <- 'GetAll',
+			returnType <- 'IEnumerable<' + repo.entiteGeree.nom + '>',
+			modifier <- ''
+		),
+		getByIdInterface : DotNet!Method (
+			name <- 'GetById',
+			returnType <- repo.entiteGeree.nom,
+			modifier <- '',
+			parameters <- Sequence{getByIdParam}
+		),
+		getByIdParam : DotNet!Parameter (
+			name <- 'id',
+			type <- 'int'
+		),
+		addInterface : DotNet!Method (
+			name <- 'Add',
+			returnType <- repo.entiteGeree.nom,
+			modifier <- '',
+			parameters <- Sequence{addParam}
+		),
+		addParam : DotNet!Parameter (
+			name <- 'entity',
+			type <- repo.entiteGeree.nom
+		),
+		updateInterface : DotNet!Method (
+			name <- 'Update',
+			returnType <- repo.entiteGeree.nom,
+			modifier <- '',
+			parameters <- Sequence{updateParam}
+		),
+		updateParam : DotNet!Parameter (
+			name <- 'entity',
+			type <- repo.entiteGeree.nom
+		),
+		deleteInterface : DotNet!Method (
+			name <- 'Delete',
+			returnType <- 'bool',
+			modifier <- '',
+			parameters <- Sequence{deleteParam}
+		),
+		deleteParam : DotNet!Parameter (
+			name <- 'id',
+			type <- 'int'
+		),
+		-- Implementation methods
+		getAllImpl : DotNet!Method (
+			name <- 'GetAll',
+			returnType <- 'IEnumerable<' + repo.entiteGeree.nom + '>',
+			modifier <- 'public',
+			body <- 'return _context.' + repo.entiteGeree.nom + 's.ToList();'
+		),
+		getByIdImpl : DotNet!Method (
+			name <- 'GetById',
+			returnType <- repo.entiteGeree.nom,
+			modifier <- 'public',
+			parameters <- Sequence{getByIdImplParam},
+			body <- 'return _context.' + repo.entiteGeree.nom + 's.Find(id);'
+		),
+		getByIdImplParam : DotNet!Parameter (
+			name <- 'id',
+			type <- 'int'
+		),
+		addImpl : DotNet!Method (
+			name <- 'Add',
+			returnType <- repo.entiteGeree.nom,
+			modifier <- 'public',
+			parameters <- Sequence{addImplParam},
+			body <- '_context.' + repo.entiteGeree.nom + 's.Add(entity);\n_context.SaveChanges();\nreturn entity;'
+		),
+		addImplParam : DotNet!Parameter (
+			name <- 'entity',
+			type <- repo.entiteGeree.nom
+		),
+		updateImpl : DotNet!Method (
+			name <- 'Update',
+			returnType <- repo.entiteGeree.nom,
+			modifier <- 'public',
+			parameters <- Sequence{updateImplParam},
+			body <- '_context.' + repo.entiteGeree.nom + 's.Update(entity);\n_context.SaveChanges();\nreturn entity;'
+		),
+		updateImplParam : DotNet!Parameter (
+			name <- 'entity',
+			type <- repo.entiteGeree.nom
+		),
+		deleteImpl : DotNet!Method (
+			name <- 'Delete',
+			returnType <- 'bool',
+			modifier <- 'public',
+			parameters <- Sequence{deleteImplParam},
+			body <- 'var entity = GetById(id);\nif(entity == null) return false;\n_context.' + repo.entiteGeree.nom + 's.Remove(entity);\n_context.SaveChanges();\nreturn true;'
+		),
+		deleteImplParam : DotNet!Parameter (
+			name <- 'id',
+			type <- 'int'
+		)
+}

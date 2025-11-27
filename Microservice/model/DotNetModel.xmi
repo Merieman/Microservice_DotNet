@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:DotNetProject="platform:/resource/Microservice/metamodels/DotNetProject.ecore">
+  <DotNetProject:Project name="GestionProduits" namespace="GestionProduits">
+    <files xsi:type="DotNetProject:CSharpFile" name="Produit.cs" path="/Models" namespace="GestionProduits.Models">
+      <usings namespace="System"/>
+      <usings namespace="System.ComponentModel.DataAnnotations"/>
+      <usings namespace="System.ComponentModel.DataAnnotations.Schema"/>
+      <classes name="Produit" modifier="public">
+        <properties name="Id" type="int" modifier="public">
+          <attributes name="Key" parameters=""/>
+        </properties>
+        <properties name="Nom" type="string" modifier="public">
+          <attributes name="Required" parameters=""/>
+        </properties>
+        <properties name="Description" type="string" modifier="public"/>
+        <properties name="Prix" type="decimal" modifier="public">
+          <attributes name="Required" parameters=""/>
+        </properties>
+        <properties name="Stock" type="int" modifier="public">
+          <attributes name="Required" parameters=""/>
+        </properties>
+        <properties name="DateCreation" type="DateTime" modifier="public">
+          <attributes name="Required" parameters=""/>
+        </properties>
+        <properties name="EstActif" type="bool" modifier="public">
+          <attributes name="Required" parameters=""/>
+        </properties>
+        <properties name="CategorieId" type="int" modifier="public">
+          <attributes name="Required" parameters=""/>
+        </properties>
+        <properties name="Categorie" type="Categorie" modifier="public">
+          <attributes name="ForeignKey" parameters="&quot;CategorieId&quot;"/>
+        </properties>
+      </classes>
+    </files>
+    <files xsi:type="DotNetProject:CSharpFile" name="Categorie.cs" path="/Models" namespace="GestionProduits.Models">
+      <usings namespace="System"/>
+      <usings namespace="System.ComponentModel.DataAnnotations"/>
+      <usings namespace="System.ComponentModel.DataAnnotations.Schema"/>
+      <classes name="Categorie" modifier="public">
+        <properties name="Id" type="int" modifier="public">
+          <attributes name="Key" parameters=""/>
+        </properties>
+        <properties name="Nom" type="string" modifier="public">
+          <attributes name="Required" parameters=""/>
+        </properties>
+        <properties name="Description" type="string" modifier="public"/>
+        <properties name="Produits" type="ICollection&lt;Produit>" modifier="public">
+          <attributes name="ForeignKey" parameters="&quot;ProduitsId&quot;"/>
+        </properties>
+      </classes>
+    </files>
+    <files xsi:type="DotNetProject:CSharpFile" name="ProduitController.cs" path="/Controllers" namespace="GestionProduits.Controllers">
+      <usings namespace="Microsoft.AspNetCore.Mvc"/>
+      <usings namespace="GestionProduits.Models"/>
+      <usings namespace="GestionProduits.Services"/>
+      <classes name="ProduitController" modifier="public" baseClass="ControllerBase">
+        <methods name="ObtenirTous" returnType="IActionResult" modifier="public" body="// TODO: Implement ObtenirTous">
+          <attributes name="HttpGET" parameters="&quot;/&quot;"/>
+        </methods>
+        <methods name="ObtenirParId" returnType="IActionResult" modifier="public" body="// TODO: Implement ObtenirParId">
+          <attributes name="HttpGET" parameters="&quot;/{id}&quot;"/>
+        </methods>
+        <methods name="Creer" returnType="IActionResult" modifier="public" body="// TODO: Implement Creer">
+          <attributes name="HttpPOST" parameters="&quot;/&quot;"/>
+        </methods>
+        <methods name="Modifier" returnType="IActionResult" modifier="public" body="// TODO: Implement Modifier">
+          <attributes name="HttpPUT" parameters="&quot;/{id}&quot;"/>
+        </methods>
+        <methods name="Supprimer" returnType="IActionResult" modifier="public" body="// TODO: Implement Supprimer">
+          <attributes name="HttpDELETE" parameters="&quot;/{id}&quot;"/>
+        </methods>
+        <methods name="RechercherParNom" returnType="IActionResult" modifier="public" body="// TODO: Implement RechercherParNom">
+          <attributes name="HttpGET" parameters="&quot;/rechercher&quot;"/>
+        </methods>
+        <methods name="ObtenirParCategorie" returnType="IActionResult" modifier="public" body="// TODO: Implement ObtenirParCategorie">
+          <attributes name="HttpGET" parameters="&quot;/categorie/{categorieId}&quot;"/>
+        </methods>
+        <attributes name="ApiController" parameters=""/>
+        <attributes name="Route" parameters="&quot;/produits&quot;"/>
+      </classes>
+    </files>
+    <files xsi:type="DotNetProject:CSharpFile" name="CategorieController.cs" path="/Controllers" namespace="GestionProduits.Controllers">
+      <usings namespace="Microsoft.AspNetCore.Mvc"/>
+      <usings namespace="GestionProduits.Models"/>
+      <usings namespace="GestionProduits.Services"/>
+      <classes name="CategorieController" modifier="public" baseClass="ControllerBase">
+        <methods name="ObtenirTous" returnType="IActionResult" modifier="public" body="// TODO: Implement ObtenirTous">
+          <attributes name="HttpGET" parameters="&quot;/&quot;"/>
+        </methods>
+        <methods name="ObtenirParId" returnType="IActionResult" modifier="public" body="// TODO: Implement ObtenirParId">
+          <attributes name="HttpGET" parameters="&quot;/{id}&quot;"/>
+        </methods>
+        <methods name="Creer" returnType="IActionResult" modifier="public" body="// TODO: Implement Creer">
+          <attributes name="HttpPOST" parameters="&quot;/&quot;"/>
+        </methods>
+        <methods name="Modifier" returnType="IActionResult" modifier="public" body="// TODO: Implement Modifier">
+          <attributes name="HttpPUT" parameters="&quot;/{id}&quot;"/>
+        </methods>
+        <methods name="Supprimer" returnType="IActionResult" modifier="public" body="// TODO: Implement Supprimer">
+          <attributes name="HttpDELETE" parameters="&quot;/{id}&quot;"/>
+        </methods>
+        <attributes name="ApiController" parameters=""/>
+        <attributes name="Route" parameters="&quot;/categories&quot;"/>
+      </classes>
+    </files>
+    <files xsi:type="DotNetProject:CSharpFile" name="ProduitService.cs" path="/Services" namespace="GestionProduits.Services">
+      <usings namespace="System.Collections.Generic"/>
+      <usings namespace="GestionProduits.Models"/>
+      <usings namespace="GestionProduits.Repositories"/>
+      <classes name="IProduitService" modifier="public interface">
+        <methods name="ObtenirTous" returnType="List&lt;Produit>" modifier=""/>
+        <methods name="ObtenirParId" returnType="Produit" modifier=""/>
+        <methods name="Creer" returnType="Produit" modifier=""/>
+        <methods name="Modifier" returnType="Produit" modifier=""/>
+        <methods name="Supprimer" returnType="bool" modifier=""/>
+        <methods name="RechercherParNom" returnType="List&lt;Produit>" modifier=""/>
+        <methods name="ObtenirParCategorie" returnType="List&lt;Produit>" modifier=""/>
+      </classes>
+      <classes name="ProduitService" modifier="public" baseClass="IProduitService">
+        <methods name="ObtenirTous" returnType="List&lt;Produit>" modifier="public" body="// TODO: Implement ObtenirTous"/>
+        <methods name="ObtenirParId" returnType="Produit" modifier="public" body="// TODO: Implement ObtenirParId"/>
+        <methods name="Creer" returnType="Produit" modifier="public" body="// TODO: Implement Creer"/>
+        <methods name="Modifier" returnType="Produit" modifier="public" body="// TODO: Implement Modifier"/>
+        <methods name="Supprimer" returnType="bool" modifier="public" body="// TODO: Implement Supprimer"/>
+        <methods name="RechercherParNom" returnType="List&lt;Produit>" modifier="public" body="// TODO: Implement RechercherParNom"/>
+        <methods name="ObtenirParCategorie" returnType="List&lt;Produit>" modifier="public" body="// TODO: Implement ObtenirParCategorie"/>
+      </classes>
+    </files>
+    <files xsi:type="DotNetProject:CSharpFile" name="CategorieService.cs" path="/Services" namespace="GestionProduits.Services">
+      <usings namespace="System.Collections.Generic"/>
+      <usings namespace="GestionProduits.Models"/>
+      <usings namespace="GestionProduits.Repositories"/>
+      <classes name="ICategorieService" modifier="public interface">
+        <methods name="ObtenirTous" returnType="List&lt;Categorie>" modifier=""/>
+        <methods name="ObtenirParId" returnType="Categorie" modifier=""/>
+        <methods name="Creer" returnType="Categorie" modifier=""/>
+        <methods name="Modifier" returnType="Categorie" modifier=""/>
+        <methods name="Supprimer" returnType="bool" modifier=""/>
+      </classes>
+      <classes name="CategorieService" modifier="public" baseClass="ICategorieService">
+        <methods name="ObtenirTous" returnType="List&lt;Categorie>" modifier="public" body="// TODO: Implement ObtenirTous"/>
+        <methods name="ObtenirParId" returnType="Categorie" modifier="public" body="// TODO: Implement ObtenirParId"/>
+        <methods name="Creer" returnType="Categorie" modifier="public" body="// TODO: Implement Creer"/>
+        <methods name="Modifier" returnType="Categorie" modifier="public" body="// TODO: Implement Modifier"/>
+        <methods name="Supprimer" returnType="bool" modifier="public" body="// TODO: Implement Supprimer"/>
+      </classes>
+    </files>
+    <files xsi:type="DotNetProject:CSharpFile" name="ProduitRepository.cs" path="/Repositories" namespace="GestionProduits.Repositories">
+      <usings namespace="System.Collections.Generic"/>
+      <usings namespace="System.Linq"/>
+      <usings namespace="Microsoft.EntityFrameworkCore"/>
+      <usings namespace="GestionProduits.Data"/>
+      <usings namespace="GestionProduits.Models"/>
+      <classes name="IProduitRepository" modifier="public interface">
+        <methods name="GetAll" returnType="IEnumerable&lt;Produit>" modifier=""/>
+        <methods name="GetById" returnType="Produit" modifier="">
+          <parameters name="id" type="int"/>
+        </methods>
+        <methods name="Add" returnType="Produit" modifier="">
+          <parameters name="entity" type="Produit"/>
+        </methods>
+        <methods name="Update" returnType="Produit" modifier="">
+          <parameters name="entity" type="Produit"/>
+        </methods>
+        <methods name="Delete" returnType="bool" modifier="">
+          <parameters name="id" type="int"/>
+        </methods>
+      </classes>
+      <classes name="ProduitRepository" modifier="public" baseClass="IProduitRepository">
+        <methods name="GetAll" returnType="IEnumerable&lt;Produit>" modifier="public" body="return _context.Produits.ToList();"/>
+        <methods name="GetById" returnType="Produit" modifier="public" body="return _context.Produits.Find(id);">
+          <parameters name="id" type="int"/>
+        </methods>
+        <methods name="Add" returnType="Produit" modifier="public" body="_context.Produits.Add(entity);&#xA;_context.SaveChanges();&#xA;return entity;">
+          <parameters name="entity" type="Produit"/>
+        </methods>
+        <methods name="Update" returnType="Produit" modifier="public" body="_context.Produits.Update(entity);&#xA;_context.SaveChanges();&#xA;return entity;">
+          <parameters name="entity" type="Produit"/>
+        </methods>
+        <methods name="Delete" returnType="bool" modifier="public" body="var entity = GetById(id);&#xA;if(entity == null) return false;&#xA;_context.Produits.Remove(entity);&#xA;_context.SaveChanges();&#xA;return true;">
+          <parameters name="id" type="int"/>
+        </methods>
+      </classes>
+    </files>
+    <files xsi:type="DotNetProject:CSharpFile" name="CategorieRepository.cs" path="/Repositories" namespace="GestionProduits.Repositories">
+      <usings namespace="System.Collections.Generic"/>
+      <usings namespace="System.Linq"/>
+      <usings namespace="Microsoft.EntityFrameworkCore"/>
+      <usings namespace="GestionProduits.Data"/>
+      <usings namespace="GestionProduits.Models"/>
+      <classes name="ICategorieRepository" modifier="public interface">
+        <methods name="GetAll" returnType="IEnumerable&lt;Categorie>" modifier=""/>
+        <methods name="GetById" returnType="Categorie" modifier="">
+          <parameters name="id" type="int"/>
+        </methods>
+        <methods name="Add" returnType="Categorie" modifier="">
+          <parameters name="entity" type="Categorie"/>
+        </methods>
+        <methods name="Update" returnType="Categorie" modifier="">
+          <parameters name="entity" type="Categorie"/>
+        </methods>
+        <methods name="Delete" returnType="bool" modifier="">
+          <parameters name="id" type="int"/>
+        </methods>
+      </classes>
+      <classes name="CategorieRepository" modifier="public" baseClass="ICategorieRepository">
+        <methods name="GetAll" returnType="IEnumerable&lt;Categorie>" modifier="public" body="return _context.Categories.ToList();"/>
+        <methods name="GetById" returnType="Categorie" modifier="public" body="return _context.Categories.Find(id);">
+          <parameters name="id" type="int"/>
+        </methods>
+        <methods name="Add" returnType="Categorie" modifier="public" body="_context.Categories.Add(entity);&#xA;_context.SaveChanges();&#xA;return entity;">
+          <parameters name="entity" type="Categorie"/>
+        </methods>
+        <methods name="Update" returnType="Categorie" modifier="public" body="_context.Categories.Update(entity);&#xA;_context.SaveChanges();&#xA;return entity;">
+          <parameters name="entity" type="Categorie"/>
+        </methods>
+        <methods name="Delete" returnType="bool" modifier="public" body="var entity = GetById(id);&#xA;if(entity == null) return false;&#xA;_context.Categories.Remove(entity);&#xA;_context.SaveChanges();&#xA;return true;">
+          <parameters name="id" type="int"/>
+        </methods>
+      </classes>
+    </files>
+    <files xsi:type="DotNetProject:CSharpFile" name="Program.cs" path="/" content="var builder = WebApplication.CreateBuilder(args);&#xA;&#xA;// Add services to the container.&#xA;builder.Services.AddControllers();&#xA;builder.Services.AddDbContext&lt;ApplicationDbContext>(options =>&#xA;    options.UseSqlServer(builder.Configuration.GetConnectionString(&quot;DefaultConnection&quot;)));&#xA;&#xA;// Register services and repositories&#xA;builder.Services.AddScoped&lt;IProduitService, ProduitService>();&#xA;builder.Services.AddScoped&lt;ICategorieService, CategorieService>();&#xA;builder.Services.AddScoped&lt;IProduitRepository, ProduitRepository>();&#xA;builder.Services.AddScoped&lt;ICategorieRepository, CategorieRepository>();&#xA;&#xA;var app = builder.Build();&#xA;&#xA;app.UseHttpsRedirection();&#xA;app.UseAuthorization();&#xA;app.MapControllers();&#xA;&#xA;app.Run();" namespace="GestionProduits">
+      <usings namespace="Microsoft.EntityFrameworkCore"/>
+      <usings namespace="GestionProduits.Data"/>
+      <usings namespace="GestionProduits.Models"/>
+      <usings namespace="GestionProduits.Services"/>
+      <usings namespace="GestionProduits.Repositories"/>
+    </files>
+    <files xsi:type="DotNetProject:ConfigFile" name="appsettings.json" path="/" content="{&#xA;  &quot;ConnectionStrings&quot;: {&#xA;    &quot;DefaultConnection&quot;: &quot;Server=(localdb)\mssqllocaldb;Database=GestionProduitsDb;Trusted_Connection=true;MultipleActiveResultSets=true&quot;&#xA;  },&#xA;  &quot;Logging&quot;: {&#xA;    &quot;LogLevel&quot;: {&#xA;      &quot;Default&quot;: &quot;Information&quot;,&#xA;      &quot;Microsoft.AspNetCore&quot;: &quot;Warning&quot;&#xA;    }&#xA;  },&#xA;  &quot;AllowedHosts&quot;: &quot;*&quot;&#xA;}"/>
+    <files xsi:type="DotNetProject:CSharpFile" name="ApplicationDbContext.cs" path="/Data" namespace="GestionProduits.Data">
+      <usings namespace="Microsoft.EntityFrameworkCore"/>
+      <usings namespace="GestionProduits.Models"/>
+      <classes name="ApplicationDbContext" modifier="public" baseClass="DbContext">
+        <properties name="Produits" type="DbSet&lt;Produit>" modifier="public"/>
+        <properties name="Categories" type="DbSet&lt;Categorie>" modifier="public"/>
+      </classes>
+    </files>
+  </DotNetProject:Project>
+  <DotNetProject:Attribute name="Required" parameters=""/>
+  <DotNetProject:Attribute name="Key" parameters=""/>
+  <DotNetProject:Attribute name="Key" parameters=""/>
+  <DotNetProject:Attribute name="Required" parameters=""/>
+  <DotNetProject:Attribute name="Key" parameters=""/>
+  <DotNetProject:Attribute name="Key" parameters=""/>
+  <DotNetProject:Attribute name="Key" parameters=""/>
+  <DotNetProject:Attribute name="Key" parameters=""/>
+  <DotNetProject:Attribute name="Key" parameters=""/>
+  <DotNetProject:Attribute name="Required" parameters=""/>
+  <DotNetProject:Attribute name="Key" parameters=""/>
+  <DotNetProject:Attribute name="Key" parameters=""/>
+  <DotNetProject:Attribute name="Required" parameters=""/>
+</xmi:XMI>

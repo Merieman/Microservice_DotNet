@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel" modelDirectory="/MicroserviceATL/src" modelPluginID="MicroserviceATL"
+    modelName="DotNetProject" rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container"
+    importerID="org.eclipse.emf.importer.ecore" complianceLevel="21.0" copyrightFields="false"
+    operationReflection="true" importOrganizing="true">
+  <foreignModel>DotNetProject.ecore</foreignModel>
+  <genPackages prefix="DotNetProject" disposableProviderFactory="true" ecorePackage="DotNetProject.ecore#/">
+    <genClasses ecoreClass="DotNetProject.ecore#//Project">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Project/name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Project/namespace"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference DotNetProject.ecore#//Project/files"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="DotNetProject.ecore#//File">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//File/name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//File/path"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//File/content"/>
+    </genClasses>
+    <genClasses ecoreClass="DotNetProject.ecore#//CSharpFile">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//CSharpFile/namespace"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference DotNetProject.ecore#//CSharpFile/usings"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference DotNetProject.ecore#//CSharpFile/classes"/>
+    </genClasses>
+    <genClasses ecoreClass="DotNetProject.ecore#//Using">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Using/namespace"/>
+    </genClasses>
+    <genClasses ecoreClass="DotNetProject.ecore#//Class">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Class/name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Class/modifier"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Class/baseClass"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference DotNetProject.ecore#//Class/properties"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference DotNetProject.ecore#//Class/methods"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference DotNetProject.ecore#//Class/attributes"/>
+    </genClasses>
+    <genClasses ecoreClass="DotNetProject.ecore#//Property">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Property/name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Property/type"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Property/modifier"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference DotNetProject.ecore#//Property/attributes"/>
+    </genClasses>
+    <genClasses ecoreClass="DotNetProject.ecore#//Method">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Method/name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Method/returnType"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Method/modifier"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Method/body"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference DotNetProject.ecore#//Method/parameters"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference DotNetProject.ecore#//Method/attributes"/>
+    </genClasses>
+    <genClasses ecoreClass="DotNetProject.ecore#//Parameter">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Parameter/name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Parameter/type"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference DotNetProject.ecore#//Parameter/attributes"/>
+    </genClasses>
+    <genClasses ecoreClass="DotNetProject.ecore#//Attribute">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Attribute/name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute DotNetProject.ecore#//Attribute/parameters"/>
+    </genClasses>
+    <genClasses ecoreClass="DotNetProject.ecore#//ConfigFile"/>
+  </genPackages>
+</genmodel:GenModel>
